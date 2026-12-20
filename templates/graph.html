@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f7b6d9">
+    <title>Graphs | Jezrel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            overflow-x: hidden;
+            font-family: 'Quicksand', sans-serif;
+        }
+
+        main {
+            position: relative;
+            z-index: 1;
+            width: min(1120px, 90%);
+            margin: 0 auto;
+            padding: 52px 0 68px;
+            text-align: center;
+        }
+
+        h1 {
+            margin: 0;
+            font-family: 'Fredoka', sans-serif;
+            font-size: clamp(38px, 6vw, 52px);
+        }
+
+        .intro {
+            max-width: 760px;
+            margin: 16px auto 0;
+            padding: 13px 22px;
+            border: 2px solid rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+            gap: 24px;
+            margin-top: 36px;
+            text-align: left;
+        }
+
+        .panel,
+        .representation-panel {
+            min-width: 0;
+            padding: 26px;
+            border: 3px solid #ec83ad;
+            border-radius: 24px;
+            background: #f8c8db;
+            box-shadow: 0 8px 20px rgba(80, 150, 180, 0.18);
+        }
+
+        .result-panel {
+            border-color: #9edbf0;
+            background: rgba(255, 255, 255, 0.84);
+        }
+
+        h2 {
+            margin: 0 0 10px;
+            font: 600 24px 'Fredoka', sans-serif;
+        }
+
+        h3 {
+            margin: 22px 0 10px;
+            font: 600 19px 'Fredoka', sans-serif;
+        }
+
+        .panel-copy {
+            margin: 0 0 19px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        input,
+        select {
+            width: 100%;
+            min-height: 44px;
+            padding: 9px 11px;
+            border: 2px solid #e99abb;
+            border-radius: 10px;
+            background: #fff;
+            color: #40595b;
+            font: 500 14px 'Quicksand', sans-serif;
+        }
+
+        input:focus-visible,
+        select:focus-visible,
+        button:focus-visible,
+        a:focus-visible {
+            outline: 3px solid #55b5d2;
+            outline-offset: 3px;
+        }
+
+        .weight-note,
+        .subtle {
+            color: #526568;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .weight-note {
+            margin: -7px 0 16px;
+        }
+
+        .check-field {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            margin: 0 0 16px;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        .check-field input {
+            width: 18px;
+            min-height: 18px;
+            margin: 1px 0 0;
+            accent-color: #55a94a;
+        }
+
+        body.graph-page button {
+            width: 100%;
+            min-height: 44px;
+            padding: 10px 15px;
+            border: 0;
+            border-radius: 12px;
+            background: #65b957;
+            box-shadow: 0 4px 0 #4d9d43;
+            color: #fff;
+            cursor: pointer;
+            font: 600 15px 'Fredoka', sans-serif;
+            transition: transform 0.2s, background-color 0.2s;
+        }
+
+        body.graph-page button:hover {
+            transform: translateY(-2px);
+            background: #55a94a;
+        }
+
+        .operation-form + .operation-form,
+        .secondary-actions {
+            margin-top: 20px;
+            padding-top: 19px;
+            border-top: 1px solid rgba(116, 145, 151, 0.28);
+        }
+
+        .secondary-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        body.graph-page .secondary-actions button {
+            min-height: 40px;
+            padding: 8px 10px;
+            font-size: 13px;
+        }
+
+        body.graph-page .clear-button {
+            background: #bd6c91;
+            box-shadow: 0 4px 0 #995271;
+        }
+
+        body.graph-page .clear-button:hover {
+            background: #a9587d;
+        }
+
+        .status {
+            margin: 18px 0 0;
+            padding: 12px 14px;
+            border: 2px solid rgba(101, 185, 87, 0.55);
+            border-radius: 12px;
+            background: #eff9e9;
+            font-size: 14px;
+            font-weight: 700;
+            line-height: 1.5;
+        }
+
+        .status.error {
+            border-color: #e99abb;
+            background: #fff0f6;
+            color: #9f3d67;
+        }
+
+        .graph-summary {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .summary-item {
+            padding: 11px 13px;
+            border: 1px solid rgba(101, 185, 87, 0.35);
+            border-radius: 12px;
+            background: #eff9e9;
+        }
+
+        .summary-label {
+            display: block;
+            margin-bottom: 2px;
+            color: #4d8e67;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .summary-value {
+            font: 600 20px 'Fredoka', sans-serif;
+        }
+
+        .vertex-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .vertex-chip {
+            padding: 7px 11px;
+            border: 2px solid #9edbf0;
+            border-radius: 999px;
+            background: #fff;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .empty-state {
+            margin: 0;
+            padding: 16px;
+            border: 2px dashed #9edbf0;
+            border-radius: 14px;
+            color: #6b6870;
+            font-size: 14px;
+            line-height: 1.55;
+            text-align: center;
+        }
+
+        .edge-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 220px;
+            overflow-y: auto;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .edge-list li {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: 11px;
+            background: rgba(239, 249, 233, 0.9);
+            font-size: 13px;
+        }
+
+        .edge-weight {
+            color: #4d8e67;
+            font-weight: 700;
+        }
+
+        .matrix-wrap {
+            overflow-x: auto;
+            border: 1px solid rgba(110, 169, 184, 0.3);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.72);
+        }
+
+        .matrix {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .matrix th,
+        .matrix td {
+            min-width: 42px;
+            padding: 10px 8px;
+            border: 1px solid rgba(110, 169, 184, 0.22);
+        }
+
+        .matrix th {
+            background: #e2f2f4;
+            color: #245c65;
+            font-weight: 700;
+        }
+
+        .matrix td.has-edge {
+            background: #eff9e9;
+            color: #27623e;
+            font-weight: 700;
+        }
+
+        .dictionary-view {
+            overflow-x: auto;
+            margin: 0;
+            padding: 15px;
+            border-radius: 14px;
+            background: #17314b;
+            color: #f6ffff;
+            font: 500 13px/1.65 Consolas, monospace;
+            white-space: pre;
+        }
+
+        .view-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 0 0 14px;
+        }
+
+        .view-tab {
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: #e8f4f4;
+            color: #315d62;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .inspection {
+            margin-top: 18px;
+            padding: 15px;
+            border: 2px solid rgba(233, 135, 179, 0.42);
+            border-radius: 15px;
+            background: linear-gradient(120deg, #fbe1ed, #fff0d0);
+        }
+
+        .inspection h3 {
+            margin: 0 0 8px;
+        }
+
+        .method-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 9px;
+        }
+
+        .method {
+            padding: 10px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.72);
+        }
+
+        .method code {
+            display: block;
+            margin-bottom: 4px;
+            color: #4d8e67;
+            font: 700 12px Consolas, monospace;
+        }
+
+        .method span {
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 24px;
+            color: #388bb0;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        @media (max-width: 760px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            nav ul {
+                gap: 18px;
+            }
+
+            nav a {
+                font-size: 14px;
+            }
+
+            main {
+                width: 88%;
+                padding-top: 40px;
+            }
+
+            .workspace {
+                margin-top: 28px;
+            }
+
+            .panel,
+            .representation-panel {
+                padding: 19px;
+            }
+
+            .matrix th,
+            .matrix td {
+                min-width: 36px;
+                padding: 8px 5px;
+                font-size: 12px;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+</head>
+<body class="works-tool-page graph-page">
+    <nav aria-label="Main navigation">
+        <ul>
+            <li><a href="{{ url_for('index') }}"><span class="nav-icon nav-icon-home" aria-hidden="true"></span><span>HOME</span></a></li>
+            <li><a href="{{ url_for('profile') }}"><span class="nav-icon nav-icon-profile" aria-hidden="true"></span><span>PROFILE</span></a></li>
+            <li><a href="{{ url_for('works') }}" aria-current="page"><span class="nav-icon nav-icon-works" aria-hidden="true"></span><span>WORKS</span></a></li>
+            <li><a href="{{ url_for('contact') }}"><span class="nav-icon nav-icon-contacts" aria-hidden="true"></span><span>CONTACT</span></a></li>
+        </ul>
+    </nav>
+
+    <main>
+        <div class="page-motifs" aria-hidden="true">
+            <span class="motif-spiral">꩜</span>
+            <span class="motif-star">✦</span>
+            <span class="motif-flower">🌸</span>
+        </div>
+        <h1>GRAPHS</h1>
+        <p class="intro">
+            Build a graph from vertices and directed, weighted edges. Inspect each vertex and compare its edge list, adjacency list, and adjacency matrix.
+        </p>
+
+        <div class="workspace">
+            <section class="panel" aria-labelledby="controls-title">
+                <h2 id="controls-title">Graph controls</h2>
+                <p class="panel-copy">Adding an edge creates its source and destination vertices if they do not already exist. Edges are directed by default.</p>
+
+                <form class="operation-form" method="post">
+                    <input type="hidden" name="action" value="add_vertex">
+                    <input type="hidden" name="graph_state" value='{{ graph_state|tojson }}'>
+                    <label class="field" for="vertex">
+                        Vertex key
+                        <input id="vertex" name="vertex" type="text" maxlength="32" placeholder="e.g. A" autocomplete="off" required>
+                    </label>
+                    <button type="submit">Add vertex</button>
+                </form>
+
+                <form class="operation-form" method="post">
+                    <input type="hidden" name="action" value="add_edge">
+                    <input type="hidden" name="graph_state" value='{{ graph_state|tojson }}'>
+                    <label class="field" for="source">
+                        From vertex
+                        <input id="source" name="source" type="text" maxlength="32" placeholder="e.g. A" autocomplete="off" required>
+                    </label>
+                    <label class="field" for="destination">
+                        To vertex
+                        <input id="destination" name="destination" type="text" maxlength="32" placeholder="e.g. B" autocomplete="off" required>
+                    </label>
+                    <label class="field" for="weight">
+                        Edge weight
+                        <input id="weight" name="weight" type="number" step="1" value="0" required>
+                    </label>
+                    <p class="weight-note">Weights may be positive, negative, or zero. The lecture's default edge weight is 0.</p>
+                    <label class="check-field" for="bidirectional">
+                        <input id="bidirectional" name="bidirectional" type="checkbox">
+                        <span>Add the reverse edge too (make this connection two-way).</span>
+                    </label>
+                    <button type="submit">Add edge</button>
+                </form>
+
+                {% if vertices %}
+                <form class="operation-form" method="post">
+                    <input type="hidden" name="action" value="inspect">
+                    <input type="hidden" name="graph_state" value='{{ graph_state|tojson }}'>
+                    <label class="field" for="inspect_vertex">
+                        Inspect a vertex
+                        <select id="inspect_vertex" name="inspect_vertex">
+                            {% for vertex in vertices %}
+                            <option value="{{ vertex }}" {% if selected_vertex == vertex %}selected{% endif %}>{{ vertex }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <button type="submit">Inspect connections</button>
+                </form>
+                {% endif %}
+
+                <div class="secondary-actions">
+                    <form method="post">
+                        <input type="hidden" name="action" value="load_example">
+                        <button type="submit">Load lecture example</button>
+                    </form>
+                    <form method="post">
+                        <input type="hidden" name="action" value="clear">
+                        <input type="hidden" name="graph_state" value='{{ graph_state|tojson }}'>
+                        <button class="clear-button" type="submit">Clear graph</button>
+                    </form>
+                </div>
+
+                {% if message %}
+                <p class="status {{ message_type }}" role="status">{{ message }}</p>
+                {% endif %}
+            </section>
+
+            <section class="panel result-panel" aria-labelledby="result-title">
+                <h2 id="result-title">Graph overview</h2>
+                <div class="graph-summary" aria-label="Graph size">
+                    <div class="summary-item">
+                        <span class="summary-label">Vertices</span>
+                        <span class="summary-value">{{ vertices|length }}</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Directed edges</span>
+                        <span class="summary-value">{{ edges|length }}</span>
+                    </div>
+                </div>
+
+                <h3>Vertices</h3>
+                {% if vertices %}
+                <ul class="vertex-chips" aria-label="Graph vertices">
+                    {% for vertex in vertices %}
+                    <li class="vertex-chip">{{ vertex }}</li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="empty-state">No vertices yet. Add one, or load the lecture example to explore a weighted graph.</p>
+                {% endif %}
+
+                <h3>Directed weighted edges</h3>
+                {% if edges %}
+                <ul class="edge-list" aria-label="Graph edges">
+                    {% for source, destination, weight in edges %}
+                    <li>
+                        <span>{{ source }} → {{ destination }}</span>
+                        <span class="edge-weight">weight {{ weight }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="empty-state">No edges yet. Add a directed edge between two vertices.</p>
+                {% endif %}
+
+                {% if inspection %}
+                <div class="inspection" role="status">
+                    <h3>Vertex {{ inspection.key }}</h3>
+                    {% if inspection.connections %}
+                    <ul class="edge-list" aria-label="Outgoing vertex connections">
+                        {% for connection in inspection.connections %}
+                        <li>
+                            <span>→ {{ connection.key }}</span>
+                            <span class="edge-weight">weight {{ connection.weight }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="subtle">This vertex has no outgoing connections.</p>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </section>
+        </div>
+
+        <section class="representation-panel" aria-labelledby="representations-title">
+            <h2 id="representations-title">Graph representations</h2>
+            <p class="panel-copy">The class-based graph stores each neighbor with its weight. The dictionary example from the lecture records directed neighbor pairs.</p>
+            <div class="view-tabs" aria-label="Representations shown">
+                <span class="view-tab">Weighted adjacency list</span>
+                <span class="view-tab">Adjacency matrix</span>
+                <span class="view-tab">Dictionary edge list</span>
+            </div>
+
+            <h3>Weighted adjacency list</h3>
+            <pre class="dictionary-view" aria-label="Weighted adjacency list">{% for vertex, neighbors in adjacency_list.items() %}{{ vertex }}: {{ neighbors }}
+{% endfor %}</pre>
+
+            <h3>Adjacency matrix <span class="subtle">(— means no edge)</span></h3>
+            {% if vertices %}
+            <div class="matrix-wrap" role="region" aria-label="Adjacency matrix" tabindex="0">
+                <table class="matrix">
+                    <thead>
+                        <tr>
+                            <th scope="col">From \ To</th>
+                            {% for vertex in matrix_vertices %}
+                            <th scope="col">{{ vertex }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for source in matrix_vertices %}
+                        <tr>
+                            <th scope="row">{{ source }}</th>
+                            {% for weight in matrix[loop.index0] %}
+                            <td{% if weight is not none %} class="has-edge"{% endif %}>{{ weight if weight is not none else '—' }}</td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="empty-state">Add vertices to create the adjacency matrix.</p>
+            {% endif %}
+
+            <h3>Dictionary graph edge list</h3>
+            {% if simple_edges %}
+            <ul class="edge-list" aria-label="Unweighted dictionary graph edges">
+                {% for source, destination in simple_edges %}
+                <li><span>({{ source }}, {{ destination }})</span><span class="edge-weight">directed</span></li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="empty-state">The edge list is empty because this graph has no connections.</p>
+            {% endif %}
+            <p class="subtle">In the lecture's dictionary example, adding A → B does not add B → A automatically. Use the two-way option to create both directed edges at once.</p>
+        </section>
+
+        <section class="representation-panel" aria-labelledby="methods-title">
+            <h2 id="methods-title">Graph ADT methods</h2>
+            <div class="method-grid">
+                <div class="method"><code>addVertex(key)</code><span>Create a vertex and return its object.</span></div>
+                <div class="method"><code>addEdge(from, to, weight=0)</code><span>Add a directed edge and create missing endpoints.</span></div>
+                <div class="method"><code>getVertex(key)</code><span>Retrieve one vertex, or None when absent.</span></div>
+                <div class="method"><code>getVertices()</code><span>Get the keys for every vertex in insertion order.</span></div>
+                <div class="method"><code>key in graph</code><span>Check whether a vertex key exists.</span></div>
+                <div class="method"><code>getConnections()</code><span>List a vertex's outgoing neighbors.</span></div>
+                <div class="method"><code>getWeight(neighbor)</code><span>Retrieve the stored edge weight.</span></div>
+                <div class="method"><code>generate_edges(graph)</code><span>Generate directed source/destination pairs from a dictionary graph.</span></div>
+            </div>
+        </section>
+
+        <a class="back-link" href="{{ url_for('works') }}">Back to My Works</a>
+    </main>
+</body>
+</html>

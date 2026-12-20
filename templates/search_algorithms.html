@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f7b6d9">
+    <title>Search Algorithms | Jezrel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            overflow-x: hidden;
+            font-family: 'Quicksand', sans-serif;
+        }
+
+        main {
+            position: relative;
+            z-index: 1;
+            width: min(1120px, 90%);
+            margin: 0 auto;
+            padding: 52px 0 68px;
+            text-align: center;
+        }
+
+        h1 {
+            margin: 0;
+            font-family: 'Fredoka', sans-serif;
+            font-size: clamp(38px, 6vw, 52px);
+        }
+
+        .intro {
+            max-width: 760px;
+            margin: 16px auto 0;
+            padding: 13px 22px;
+            border: 2px solid rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+            gap: 24px;
+            margin-top: 36px;
+            text-align: left;
+        }
+
+        .panel {
+            min-width: 0;
+            padding: 28px;
+            border: 3px solid #ec83ad;
+            border-radius: 24px;
+            background: #f8c8db;
+            box-shadow: 0 8px 20px rgba(80, 150, 180, 0.18);
+        }
+
+        .result-panel {
+            display: flex;
+            flex-direction: column;
+            border-color: #9edbf0;
+            background: rgba(255, 255, 255, 0.84);
+        }
+
+        h2 {
+            margin: 0 0 10px;
+            font: 600 25px 'Fredoka', sans-serif;
+        }
+
+        .panel-copy {
+            margin: 0 0 20px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        input,
+        select {
+            width: 100%;
+            min-height: 46px;
+            padding: 10px 12px;
+            border: 2px solid #e99abb;
+            border-radius: 10px;
+            background: #fff;
+            color: #40595b;
+            font: 500 15px 'Quicksand', sans-serif;
+        }
+
+        input:focus-visible,
+        select:focus-visible,
+        button:focus-visible,
+        a:focus-visible {
+            outline: 3px solid #55b5d2;
+            outline-offset: 3px;
+        }
+
+        input:focus::placeholder {
+            color: transparent;
+        }
+
+        .hint {
+            margin: -7px 0 16px;
+            color: #526568;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        button {
+            width: 100%;
+            min-height: 46px;
+            padding: 10px 17px;
+            border: 0;
+            border-radius: 12px;
+            background: #65b957;
+            box-shadow: 0 4px 0 #4d9d43;
+            color: #fff;
+            cursor: pointer;
+            font: 600 16px 'Fredoka', sans-serif;
+            transition: transform 0.2s, background-color 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            background: #55a94a;
+        }
+
+        .status {
+            margin: 18px 0 0;
+            padding: 12px 14px;
+            border: 2px solid rgba(101, 185, 87, 0.55);
+            border-radius: 12px;
+            background: #eff9e9;
+            font-size: 14px;
+            font-weight: 700;
+            line-height: 1.5;
+        }
+
+        .status.error {
+            border-color: #e99abb;
+            background: #fff0f6;
+            color: #9f3d67;
+        }
+
+        .result-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .result-heading h2 {
+            margin: 0;
+        }
+
+        .result-order {
+            color: #4d8e67;
+            font-size: 13px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .empty-state,
+        .array-visualization,
+        .trace-list {
+            margin: 0;
+            padding: 18px;
+            border: 2px dashed #9edbf0;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.68);
+        }
+
+        .empty-state {
+            color: #6b6870;
+            font-size: 15px;
+            line-height: 1.6;
+            text-align: center;
+        }
+
+        .array-visualization {
+            overflow-x: auto;
+            padding: 14px;
+        }
+
+        .array-cells {
+            display: flex;
+            gap: 9px;
+            width: max-content;
+            min-width: 100%;
+            margin: 0;
+            padding: 4px 4px 10px;
+            list-style: none;
+        }
+
+        .array-cell {
+            display: flex;
+            min-width: 64px;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 10px;
+            border: 2px solid #9edbf0;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 4px 0 rgba(85, 191, 229, 0.2);
+            transition: transform 180ms ease, background-color 180ms ease;
+        }
+
+        .array-cell.checked {
+            border-color: #e6ad58;
+            background: #fff5dc;
+        }
+
+        .array-cell.found {
+            border-color: #65b957;
+            background: #e7f8e2;
+            transform: translateY(-4px);
+        }
+
+        .cell-index {
+            color: #638184;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .cell-value {
+            font: 600 18px 'Fredoka', sans-serif;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .metric {
+            padding: 13px;
+            border: 2px solid rgba(101, 185, 87, 0.35);
+            border-radius: 12px;
+            background: #eff9e9;
+        }
+
+        .metric-label {
+            display: block;
+            margin-bottom: 3px;
+            color: #4d8e67;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .metric-value {
+            font: 600 22px 'Fredoka', sans-serif;
+        }
+
+        .trace-heading {
+            margin: 20px 0 9px;
+            font: 600 19px 'Fredoka', sans-serif;
+        }
+
+        .trace-list {
+            display: flex;
+            max-height: 230px;
+            flex-direction: column;
+            gap: 8px;
+            overflow-y: auto;
+            padding: 12px;
+            list-style: none;
+        }
+
+        .trace-list li {
+            padding: 9px 11px;
+            border-radius: 10px;
+            background: rgba(239, 249, 233, 0.88);
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        .trace-step {
+            color: #4d8e67;
+            font-weight: 700;
+        }
+
+        .algorithm-info {
+            margin-top: 22px;
+            padding: 17px;
+            border: 2px solid rgba(233, 135, 179, 0.42);
+            border-radius: 16px;
+            background: linear-gradient(120deg, #fbe1ed, #fff0d0);
+        }
+
+        .algorithm-name {
+            margin: 0 0 7px;
+            color: #4d8e67;
+            font: 600 18px 'Fredoka', sans-serif;
+        }
+
+        .algorithm-description {
+            margin: 0 0 12px;
+            font-size: 14px;
+            line-height: 1.55;
+        }
+
+        .complexities {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 9px;
+        }
+
+        .complexity {
+            margin: 0;
+            padding: 10px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.72);
+        }
+
+        .complexity-label {
+            display: block;
+            margin-bottom: 4px;
+            color: #4d8e67;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .complexity-value {
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.45;
+        }
+
+        .clear-form {
+            margin-top: auto;
+            padding-top: 20px;
+        }
+
+        .clear-button {
+            background: #bd6c91;
+            box-shadow: 0 4px 0 #995271;
+        }
+
+        .clear-button:hover {
+            background: #a9587d;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 24px;
+            color: #388bb0;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        @media (max-width: 720px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+
+            .panel {
+                padding: 24px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            nav ul {
+                gap: 18px;
+            }
+
+            nav a {
+                font-size: 14px;
+            }
+
+            main {
+                width: 88%;
+                padding-top: 40px;
+            }
+
+            .workspace {
+                margin-top: 28px;
+            }
+
+            .panel {
+                padding: 20px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .array-cell {
+                transition: none;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+</head>
+<body class="works-tool-page">
+    <nav aria-label="Main navigation">
+        <ul>
+            <li><a href="{{ url_for('index') }}"><span class="nav-icon nav-icon-home" aria-hidden="true"></span><span>HOME</span></a></li>
+            <li><a href="{{ url_for('profile') }}"><span class="nav-icon nav-icon-profile" aria-hidden="true"></span><span>PROFILE</span></a></li>
+            <li><a href="{{ url_for('works') }}" aria-current="page"><span class="nav-icon nav-icon-works" aria-hidden="true"></span><span>WORKS</span></a></li>
+            <li><a href="{{ url_for('contact') }}"><span class="nav-icon nav-icon-contacts" aria-hidden="true"></span><span>CONTACT</span></a></li>
+        </ul>
+    </nav>
+
+    <main>
+        <div class="page-motifs" aria-hidden="true">
+            <span class="motif-spiral">꩜</span>
+            <span class="motif-star">✦</span>
+            <span class="motif-flower">🌸</span>
+        </div>
+        <h1>SEARCH ALGORITHMS</h1>
+        <p class="intro">
+            Explore six ways to find a value. See which entries each algorithm checks and learn when sorted data is required.
+            Complexity figures describe the core algorithm, excluding the displayed trace.
+        </p>
+
+        <div class="workspace">
+            <section class="panel" aria-labelledby="input-title">
+                <h2 id="input-title">Search controls</h2>
+                <p class="panel-copy">Enter up to 100 whole numbers and the value you want to find.</p>
+                <form method="post">
+                    <label class="field" for="values">
+                        Numbers to search
+                        <input id="values" name="values" type="text" maxlength="1000" value="{{ raw_values }}" placeholder="e.g. 2, 4, 6, 8" autocomplete="off" required>
+                    </label>
+                    <p class="hint" id="values-hint">Separate numbers with commas or spaces. Linear Search accepts unsorted data.</p>
+
+                    <label class="field" for="target">
+                        Target value
+                        <input id="target" name="target" type="text" maxlength="100" value="{{ raw_target }}" placeholder="e.g. 6" autocomplete="off" required>
+                    </label>
+
+                    <label class="field" for="algorithm">
+                        Search algorithm
+                        <select id="algorithm" name="algorithm">
+                            {% for key, details in algorithms.items() %}
+                            <option value="{{ key }}"
+                                data-description="{{ details.description }}"
+                                data-time="{{ details.time }}"
+                                data-space="{{ details.space }}"
+                                data-requires-sorted="{{ 'true' if details.requires_sorted else 'false' }}"
+                                {% if algorithm == key %}selected{% endif %}>
+                                {{ details.title }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </label>
+
+                    <button type="submit">Search for value</button>
+                </form>
+
+                {% if message %}
+                <p class="status {{ message_type }}" role="status">{{ message }}</p>
+                {% endif %}
+            </section>
+
+            <section class="panel result-panel" aria-labelledby="result-title">
+                <div class="result-heading">
+                    <h2 id="result-title">Search result</h2>
+                    {% if result %}
+                    <span class="result-order">{{ 'Found' if result.found else 'Not found' }}</span>
+                    {% endif %}
+                </div>
+
+                {% if result %}
+                {% if result.found %}
+                <p class="panel-copy" role="status">{{ result.algorithm }} found {{ result.target }} at index {{ result.index }} (indexes start at 0).</p>
+                {% else %}
+                <p class="panel-copy" role="status">{{ result.algorithm }} did not find {{ result.target }} in the list.</p>
+                {% endif %}
+
+                <div class="array-visualization" role="region" aria-label="Search progress through the input values" tabindex="0">
+                    <ol class="array-cells">
+                        {% for value in result['values'] %}
+                        <li class="array-cell{% if loop.index0 in result.checked_indices %} checked{% endif %}{% if result.found and loop.index0 == result.index %} found{% endif %}">
+                            <span class="cell-index">index {{ loop.index0 }}</span>
+                            <span class="cell-value">{{ value }}</span>
+                        </li>
+                        {% endfor %}
+                    </ol>
+                </div>
+
+                <div class="metrics" aria-label="Search summary">
+                    <div class="metric">
+                        <span class="metric-label">Result index</span>
+                        <span class="metric-value">{{ result.index if result.found else 'Not found' }}</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Values checked</span>
+                        <span class="metric-value">{{ result.checks }}</span>
+                    </div>
+                </div>
+
+                <h3 class="trace-heading">Search steps</h3>
+                {% if result.trace %}
+                <ol class="trace-list" aria-label="Search steps">
+                    {% for step in result.trace %}
+                    <li>
+                        <span class="trace-step">Step {{ loop.index }} · {{ step.phase }}:</span>
+                        {% for index in step.indices %}
+                        index {{ index }} ({{ result['values'][index] }}){% if not loop.last %}, {% endif %}
+                        {% endfor %}
+                    </li>
+                    {% endfor %}
+                </ol>
+                {% else %}
+                <p class="empty-state">No list values needed to be checked.</p>
+                {% endif %}
+                {% else %}
+                <p class="empty-state">Enter a list and target to see the search path and result here.</p>
+                {% endif %}
+
+                <div class="algorithm-info" aria-live="polite">
+                    <p class="algorithm-name" id="algorithm-name">{{ algorithms[algorithm].title }}</p>
+                    <p class="algorithm-description" id="algorithm-description">{{ algorithms[algorithm].description }}</p>
+                    <div class="complexities">
+                        <p class="complexity">
+                            <span class="complexity-label">Time</span>
+                            <span class="complexity-value" id="algorithm-time">{{ algorithms[algorithm].time }}</span>
+                        </p>
+                        <p class="complexity">
+                            <span class="complexity-label">Space</span>
+                            <span class="complexity-value" id="algorithm-space">{{ algorithms[algorithm].space }}</span>
+                        </p>
+                    </div>
+                </div>
+
+                <form class="clear-form" method="post">
+                    <input type="hidden" name="action" value="clear">
+                    <input type="hidden" id="clear-algorithm" name="algorithm" value="{{ algorithm }}">
+                    <button class="clear-button" type="submit">Clear input and result</button>
+                </form>
+            </section>
+        </div>
+
+        <a class="back-link" href="{{ url_for('works') }}">Back to My Works</a>
+    </main>
+
+    <script>
+        const algorithmSelect = document.getElementById('algorithm');
+        const algorithmName = document.getElementById('algorithm-name');
+        const algorithmDescription = document.getElementById('algorithm-description');
+        const algorithmTime = document.getElementById('algorithm-time');
+        const algorithmSpace = document.getElementById('algorithm-space');
+        const valuesHint = document.getElementById('values-hint');
+
+        function updateAlgorithmDetails() {
+            const option = algorithmSelect.selectedOptions[0];
+            const needsSorted = option.dataset.requiresSorted === 'true';
+            algorithmName.textContent = option.textContent.trim();
+            algorithmDescription.textContent = option.dataset.description;
+            algorithmTime.textContent = option.dataset.time;
+            algorithmSpace.textContent = option.dataset.space;
+            valuesHint.textContent = needsSorted
+                ? 'This algorithm needs numbers in ascending order. Duplicates are okay.'
+                : 'Separate numbers with commas or spaces. Linear Search accepts unsorted data.';
+            document.getElementById('clear-algorithm').value = algorithmSelect.value;
+        }
+
+        algorithmSelect.addEventListener('change', updateAlgorithmDetails);
+        updateAlgorithmDetails();
+    </script>
+</body>
+</html>

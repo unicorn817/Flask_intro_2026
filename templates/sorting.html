@@ -108,6 +108,10 @@
             outline-offset: 3px;
         }
 
+        #values:focus::placeholder {
+            color: transparent;
+        }
+
         .hint {
             margin: -7px 0 16px;
             color: #526568;
@@ -171,7 +175,7 @@
         }
 
         .empty-state,
-        .sorted-values {
+        .bar-chart {
             margin: 0;
             padding: 18px;
             border: 2px dashed #9edbf0;
@@ -186,21 +190,154 @@
             text-align: center;
         }
 
-        .sorted-values {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 9px;
-            list-style: none;
+        .bar-chart {
+            overflow-x: auto;
+            padding: 12px 8px;
         }
 
-        .sorted-values li {
-            padding: 9px 13px;
-            border: 2px solid #9edbf0;
-            border-radius: 12px;
-            background: #fff;
-            box-shadow: 0 4px 0 rgba(85, 191, 229, 0.2);
-            font-size: 16px;
-            font-weight: 700;
+        .bar-chart-list {
+            display: flex;
+            align-items: stretch;
+            gap: 8px;
+            width: max-content;
+            min-width: 100%;
+            height: 260px;
+            margin: 0;
+            padding: 38px 8px 24px;
+            list-style: none;
+            border-bottom: 2px solid #78b9c9;
+        }
+
+        .bar-chart-list li {
+            position: relative;
+            flex: 1 0 34px;
+            height: 100%;
+        }
+
+        .value-bar {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            display: flex;
+            min-height: 12px;
+            align-items: flex-start;
+            justify-content: center;
+            height: var(--bar-height, 12%);
+            padding: 7px 2px;
+            border: 1px solid #67abc2;
+            border-radius: 8px 8px 2px 2px;
+            background: linear-gradient(180deg, #a9e3ed, #65b8ce);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 3px 0 rgba(63, 144, 167, 0.18);
+            color: #174e5c;
+            cursor: pointer;
+            font: 700 12px 'Quicksand', sans-serif;
+            transition: filter 160ms ease, transform 160ms ease;
+        }
+
+        .value-bar:hover,
+        .value-bar:focus-visible {
+            z-index: 2;
+            background: linear-gradient(180deg, #a9e3ed, #65b8ce);
+            filter: saturate(1.25) brightness(1.04);
+            transform: translateY(-3px);
+        }
+
+        .value-bar.is-selected,
+        .value-bar.is-selected:hover,
+        .value-bar.is-selected:focus-visible {
+            border-color: #3b9c5d;
+            background: linear-gradient(180deg, #a8edaa, #54c878);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.86), 0 3px 0 rgba(43, 132, 74, 0.25);
+            color: #15502c;
+        }
+
+        .goldfish {
+            position: absolute;
+            z-index: 3;
+            top: -38px;
+            left: 50%;
+            opacity: 0;
+            pointer-events: none;
+            filter: drop-shadow(0 2px 3px rgba(153, 111, 21, 0.35));
+            transform: translate(-50%, 8px) scale(0.65);
+        }
+
+        .goldfish svg {
+            display: block;
+            width: 40px;
+            height: 30px;
+        }
+
+        .goldfish.is-visible {
+            animation: goldfish-pop 1050ms cubic-bezier(0.2, 0.75, 0.35, 1) both;
+        }
+
+        @keyframes goldfish-pop {
+            12% {
+                opacity: 1;
+            }
+            58% {
+                opacity: 1;
+                transform: translate(-50%, -30px) scale(1.16) rotate(-8deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -54px) scale(0.9) rotate(8deg);
+            }
+        }
+
+        .water-bubble {
+            position: absolute;
+            z-index: 2;
+            top: -3px;
+            left: calc(50% + var(--bubble-offset));
+            width: var(--bubble-size);
+            height: var(--bubble-size);
+            border: 1px solid rgba(78, 177, 218, 0.8);
+            border-radius: 50%;
+            background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.95), rgba(151, 224, 245, 0.42) 60%, rgba(83, 181, 220, 0.18));
+            opacity: 0;
+            pointer-events: none;
+            transform: translate(-50%, 0) scale(0.5);
+        }
+
+        .water-bubble.is-rising {
+            animation: bubble-rise 900ms ease-out var(--bubble-delay) both;
+        }
+
+        .bubble-one {
+            --bubble-offset: -12px;
+            --bubble-size: 8px;
+            --bubble-delay: 0ms;
+        }
+
+        .bubble-two {
+            --bubble-offset: 4px;
+            --bubble-size: 6px;
+            --bubble-delay: 100ms;
+        }
+
+        .bubble-three {
+            --bubble-offset: 16px;
+            --bubble-size: 10px;
+            --bubble-delay: 190ms;
+        }
+
+        @keyframes bubble-rise {
+            18% {
+                opacity: 0.9;
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -48px) scale(1.05);
+            }
+        }
+
+        .chart-hint {
+            margin: 10px 2px 0;
+            color: #526568;
+            font-size: 13px;
         }
 
         .algorithm-info {
@@ -345,6 +482,24 @@
                 grid-template-columns: 1fr;
             }
         }
+
+        @media (prefers-reduced-motion: reduce) {
+            .value-bar,
+            .goldfish.is-visible,
+            .water-bubble.is-rising {
+                transition: none;
+                animation: none;
+            }
+
+            .goldfish.is-visible {
+                opacity: 1;
+                transform: translate(-50%, 0) scale(1);
+            }
+
+            .water-bubble.is-rising {
+                opacity: 0.8;
+            }
+        }
     </style>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
 </head>
@@ -377,7 +532,7 @@
                 <form method="post">
                     <label class="field" for="values">
                         Numbers to sort
-                        <input id="values" name="values" type="text" maxlength="1000" value="{{ raw_values }}" placeholder="Example: 8, 3, 5, 1" autocomplete="off" required>
+                        <input id="values" name="values" type="text" maxlength="1000" value="{{ raw_values }}" placeholder="e.g. 5, 7, -5, 6" autocomplete="off" required>
                     </label>
                     <p class="hint">Separate numbers with commas or spaces. Negative numbers and duplicates are okay.</p>
 
@@ -424,11 +579,36 @@
 
                 {% if result %}
                 <p class="panel-copy">{{ result.algorithm }} sorted {{ result['values']|length }} numbers.</p>
-                <ol class="sorted-values" aria-label="Sorted numbers" role="list">
-                    {% for value in result['values'] %}
-                    <li>{{ value }}</li>
-                    {% endfor %}
-                </ol>
+                <div class="bar-chart" role="region" aria-label="Chart of sorted values" tabindex="0">
+                    <ol class="bar-chart-list" aria-label="Sorted values">
+                        {% for value in result['values'] %}
+                        <li>
+                            <button class="value-bar" type="button" data-value="{{ value }}" aria-pressed="false"
+                                aria-label="Value {{ value }}. Activate to see a goldfish.">
+                                <span>{{ value }}</span>
+                                <span class="goldfish" aria-hidden="true">
+                                    <svg viewBox="0 0 44 32" focusable="false">
+                                        <path d="M12 16 3 8c-2 5-2 12 0 16l9-7z" fill="#f59b38" stroke="#c66b24" stroke-width="1.4" stroke-linejoin="round"></path>
+                                        <path d="M10 16C11 7 20 3 30 7c8 3 10 11 3 18-8 7-20 3-23-9Z" fill="#ffd95e" stroke="#e99b28" stroke-width="1.5"></path>
+                                        <path d="M17 8c1-4 5-6 9-4l-2 6" fill="#ffb747" stroke="#e99b28" stroke-width="1.3" stroke-linejoin="round"></path>
+                                        <path d="M18 20c4-3 8-2 10 2-4 3-8 3-10-2Z" fill="#ffb747" stroke="#e99b28" stroke-width="1.2"></path>
+                                        <path d="M15 11c2-3 5-4 8-4" fill="none" stroke="#fff4c2" stroke-width="1.5" stroke-linecap="round"></path>
+                                        <circle cx="30" cy="12" r="2.7" fill="#fff"></circle>
+                                        <circle cx="31" cy="12" r="1.7" fill="#553827"></circle>
+                                        <circle cx="31.5" cy="11.4" r="0.55" fill="#fff"></circle>
+                                        <ellipse cx="27" cy="17" rx="2.2" ry="1.4" fill="#f28f91" opacity="0.82"></ellipse>
+                                        <path d="M34 17q2 1 4 0" fill="none" stroke="#a9573d" stroke-width="1.2" stroke-linecap="round"></path>
+                                    </svg>
+                                </span>
+                                <span class="water-bubble bubble-one" aria-hidden="true"></span>
+                                <span class="water-bubble bubble-two" aria-hidden="true"></span>
+                                <span class="water-bubble bubble-three" aria-hidden="true"></span>
+                            </button>
+                        </li>
+                        {% endfor %}
+                    </ol>
+                </div>
+                <p class="chart-hint">Click a bar to highlight it green and send up a cute goldfish and bubbles. Scroll sideways to see every value.</p>
                 <div class="metrics" aria-label="Sorting operations">
                     <div class="metric">
                         <span class="metric-label">Comparisons</span>
@@ -501,6 +681,31 @@
         algorithmSelect.addEventListener('change', updateAlgorithmDetails);
         document.getElementById('order').addEventListener('change', updateAlgorithmDetails);
         updateAlgorithmDetails();
+
+        const bars = document.querySelectorAll('.value-bar');
+        const largestValue = Math.max(...Array.from(bars, (bar) => Math.abs(Number(bar.dataset.value))));
+
+        bars.forEach((bar) => {
+            const value = Math.abs(Number(bar.dataset.value));
+            const height = largestValue === 0 ? 12 : Math.max(12, (value / largestValue) * 92);
+            bar.style.setProperty('--bar-height', `${height}%`);
+
+            bar.addEventListener('click', () => {
+                bars.forEach((candidate) => {
+                    const isSelected = candidate === bar;
+                    candidate.classList.toggle('is-selected', isSelected);
+                    candidate.setAttribute('aria-pressed', String(isSelected));
+                });
+
+                const goldfish = bar.querySelector('.goldfish');
+                goldfish.classList.remove('is-visible');
+                const bubbles = bar.querySelectorAll('.water-bubble');
+                bubbles.forEach((bubble) => bubble.classList.remove('is-rising'));
+                void bar.offsetWidth;
+                goldfish.classList.add('is-visible');
+                bubbles.forEach((bubble) => bubble.classList.add('is-rising'));
+            });
+        });
     </script>
 </body>
 </html>

@@ -5,8 +5,11 @@ from flask import Flask, abort, render_template, request
 
 # Data structures and algorithms implemented in separate Python files.
 from binary_tree import BinaryTree, Node
+from graph_structures import Graph, addEdge as add_dictionary_edge
+from graph_structures import generate_edges as generate_dictionary_edges
 from linked_list import LinkedList
 from queue_deque import Deque, Queue
+from search_algorithms import SEARCH_ALGORITHMS, run_search
 from sorting import SORT_ALGORITHMS, sort_values
 from stack import (
     Stack,
@@ -338,6 +341,212 @@ def sorting_page():
         order=order,
         raw_values=raw_values,
         result=result,
+        message=message,
+        message_type=message_type,
+    )
+
+
+# Search algorithms page
+@app.route('/works/search', methods=['GET', 'POST'])
+def search_algorithms_page():
+    raw_values = request.form.get('values', '')
+    raw_target = request.form.get('target', '')
+    requested_algorithm = request.form.get('algorithm', 'linear')
+    algorithm = (
+        requested_algorithm
+        if requested_algorithm in SEARCH_ALGORITHMS
+        else 'linear'
+    )
+    result = None
+    message = None
+    message_type = 'success'
+
+    if request.method == 'POST':
+        if request.form.get('action') == 'clear':
+            raw_values = ''
+            raw_target = ''
+            message = 'Cleared the search input and result.'
+        elif requested_algorithm not in SEARCH_ALGORITHMS:
+            message = 'Choose a valid search algorithm.'
+            message_type = 'error'
+        else:
+            try:
+                tokens = raw_values.replace(',', ' ').split()
+                if not tokens:
+                    raise ValueError('Enter at least one whole number to search.')
+                try:
+                    values = [int(value) for value in tokens]
+                except ValueError as error:
+                    raise ValueError(
+                        'Enter whole numbers separated by commas or spaces.'
+                    ) from error
+                if len(values) > 100:
+                    raise ValueError('Enter no more than 100 numbers at a time.')
+
+                try:
+                    target = int(raw_target)
+                except ValueError as error:
+                    raise ValueError('Enter a whole number to find.') from error
+
+                details = SEARCH_ALGORITHMS[algorithm]
+                index, trace = run_search(values, target, algorithm)
+                result = {
+                    'values': values,
+                    'target': target,
+                    'index': index,
+                    'found': index != -1,
+                    'checks': sum(len(step['indices']) for step in trace),
+                    'trace': trace,
+                    'checked_indices': sorted({
+                        index
+                        for step in trace
+                        for index in step['indices']
+                    }),
+                    'algorithm': details['title'],
+                }
+            except ValueError as error:
+                message = str(error)
+                message_type = 'error'
+
+    return render_template(
+        'search_algorithms.html',
+        algorithms=SEARCH_ALGORITHMS,
+        algorithm=algorithm,
+        raw_values=raw_values,
+        raw_target=raw_target,
+        result=result,
+        message=message,
+        message_type=message_type,
+    )
+
+
+# Graph data structure page
+@app.route('/works/graph', methods=['GET', 'POST'])
+def graph_page():
+    graph = Graph()
+    message = None
+    message_type = 'success'
+    selected_vertex = None
+    inspection = None
+
+    if request.method == 'POST':
+        try:
+            state = json.loads(request.form.get('graph_state', '{}'))
+            if not isinstance(state, dict):
+                raise ValueError('The graph state is invalid. Please reset and try again.')
+
+            vertices = state.get('vertices', [])
+            edges = state.get('edges', [])
+            if not isinstance(vertices, list) or not isinstance(edges, list):
+                raise ValueError('The graph state is invalid. Please reset and try again.')
+
+            for key in vertices:
+                if not isinstance(key, str):
+                    raise ValueError('Vertex keys must be text.')
+                graph.addVertex(key)
+
+            for edge in edges:
+                if not isinstance(edge, list) or len(edge) != 3:
+                    raise ValueError('The graph state contains an invalid edge.')
+                source, destination, weight = edge
+                if not all(isinstance(key, str) for key in (source, destination)):
+                    raise ValueError('Edge endpoints must be text.')
+                if isinstance(weight, bool) or not isinstance(weight, (int, float)):
+                    raise ValueError('Edge weights must be numbers.')
+                graph.addEdge(source, destination, weight)
+
+            action = request.form.get('action')
+            if action == 'add_vertex':
+                key = request.form.get('vertex', '').strip()
+                if not key:
+                    raise ValueError('Enter a vertex key to add.')
+                if key in graph:
+                    raise ValueError(f'Vertex {key} already exists.')
+                graph.addVertex(key)
+                message = f'Added vertex {key}.'
+            elif action == 'add_edge':
+                source = request.form.get('source', '').strip()
+                destination = request.form.get('destination', '').strip()
+                if not source or not destination:
+                    raise ValueError('Enter both a source and destination vertex.')
+                try:
+                    weight = int(request.form.get('weight', '0'))
+                except ValueError as error:
+                    raise ValueError('Enter a whole-number edge weight.') from error
+
+                graph.addEdge(source, destination, weight)
+                if request.form.get('bidirectional') == 'on':
+                    graph.addEdge(destination, source, weight)
+                    message = f'Added connections between {source} and {destination}.'
+                else:
+                    message = f'Added directed edge {source} → {destination}.'
+            elif action == 'inspect':
+                key = request.form.get('inspect_vertex', '').strip()
+                vertex = graph.getVertex(key)
+                if vertex is None:
+                    raise ValueError('Choose an existing vertex to inspect.')
+                selected_vertex = key
+                inspection = {
+                    'key': vertex.getId(),
+                    'connections': [
+                        {
+                            'key': neighbor.getId(),
+                            'weight': vertex.getWeight(neighbor),
+                        }
+                        for neighbor in vertex.getConnections()
+                    ],
+                }
+                message = f'Inspected vertex {key}.'
+            elif action == 'load_example':
+                graph = Graph()
+                for key in '0 1 2 3 4 5'.split():
+                    graph.addVertex(key)
+                for source, destination, weight in (
+                    ('0', '1', 5),
+                    ('0', '5', 2),
+                    ('1', '2', 4),
+                    ('2', '3', 9),
+                    ('3', '4', 7),
+                    ('3', '5', 3),
+                    ('4', '0', 1),
+                    ('5', '4', 8),
+                    ('5', '2', 1),
+                ):
+                    graph.addEdge(source, destination, weight)
+                message = 'Loaded the six-vertex weighted example from the lecture.'
+            elif action == 'clear':
+                graph = Graph()
+                message = 'Cleared the graph.'
+            else:
+                raise ValueError('Choose a graph operation.')
+        except (json.JSONDecodeError, ValueError) as error:
+            message = str(error)
+            message_type = 'error'
+
+    vertices = list(graph.getVertices())
+    edges = graph.generate_edges()
+    matrix_vertices, matrix = graph.to_adjacency_matrix()
+    adjacency_list = graph.to_adjacency_list()
+    simple_graph = {key: [] for key in vertices}
+    for source, destination, _weight in edges:
+        add_dictionary_edge(simple_graph, source, destination)
+    simple_edges = generate_dictionary_edges(simple_graph)
+    graph_state = {
+        'vertices': vertices,
+        'edges': [list(edge) for edge in edges],
+    }
+
+    return render_template(
+        'graph.html',
+        graph_state=graph_state,
+        vertices=vertices,
+        edges=edges,
+        matrix_vertices=matrix_vertices,
+        matrix=matrix,
+        adjacency_list=adjacency_list,
+        simple_edges=simple_edges,
+        selected_vertex=selected_vertex,
+        inspection=inspection,
         message=message,
         message_type=message_type,
     )
